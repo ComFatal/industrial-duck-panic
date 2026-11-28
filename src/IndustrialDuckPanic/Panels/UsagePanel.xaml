@@ -37,7 +37,7 @@
         <Border Style="{StaticResource Section}">
             <StackPanel>
                 <TextBlock Text="How it works" Style="{StaticResource H2}" Margin="0" />
-                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  TACKLED lights up when the game log shows a warp scrambler or disruptor on you. One Discord message is sent per tackle. The light turns off after 60 seconds without a new attempt, when you dock, or with Silence." />
+                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  TACKLED lights up when the game log shows a warp scrambler or disruptor on you. One Discord message is sent per tackle. A sound plays every 15 seconds and the taskbar button blinks, so you notice it from the game (both can be turned off in Status). It stops after 60 seconds without a new attempt, when you dock, or with SILENCE." />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  PANIC (Rorqual only): lift the glass cover, then press the button to warn Discord. It does not activate the module in game: do that yourself." />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  The ring pulses while the message is on its way. The radar sweeps and the time shows once Discord has it. Red NOT SENT · RETRY means nobody got it: press it to send again." />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  A red banner at the top means an alert did not reach Discord, or that alerts are off (no IDP.config). It stays until you act." />

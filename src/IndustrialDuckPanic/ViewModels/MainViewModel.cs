@@ -9,6 +9,7 @@ using IndustrialDuckPanic.Core.Discord;
 using IndustrialDuckPanic.Core.Esi;
 using IndustrialDuckPanic.Core.Logs;
 using IndustrialDuckPanic.Core.Monitoring;
+using IndustrialDuckPanic.Services;
 
 namespace IndustrialDuckPanic.ViewModels;
 
@@ -329,6 +330,7 @@ public sealed class MainViewModel : ObservableObject
         if (scenario == "sent") PanicStatus.SetSent(DateTime.Now);
         _demoAlertsOff = scenario == "noconfig";
         Raise(nameof(LocationText));
+        Raise(nameof(AskTopmost));
         RaiseAlertState();
     }
 
@@ -569,6 +571,7 @@ public sealed class MainViewModel : ObservableObject
                     ShipLostText = $"{lostShip} lost in {lostIn}";
                     ShowShipLost = true;
                     ImOkStatus.Reset();
+                    AttentionRequested?.Invoke(AttentionKind.ShipLost);
                     _ = SendAsync(AlertKind.Destroyed, shipName: lostShip, systemName: lostIn);
                     break;
                 case ShipEventKind.Docked:
@@ -589,7 +592,14 @@ public sealed class MainViewModel : ObservableObject
         if (IsConnected && !_demo) PollGamelogs(now);
 
         if (_tackle.Tick(now)) EndTackle();
+        var wasTackled = IsTackled;
         IsTackled = _tackle.IsAlerting || now < _simulatedTackleUntil;
+        // Sound again every few seconds until Silence, docking or the end of the tackle.
+        if (IsTackled && !_demo && (!wasTackled || now - _lastTackleAlarm >= TackleAlarmRepeat))
+        {
+            _lastTackleAlarm = now;
+            AttentionRequested?.Invoke(AttentionKind.Tackled);
+        }
 
         if (Config is not null && IsConfigAuthorized && now - _lastWebhookCheck >= WebhookCheckInterval)
         {
@@ -664,7 +674,27 @@ public sealed class MainViewModel : ObservableObject
     {
         _simulatedTackleUntil = DateTime.UtcNow.AddSeconds(10);
         IsTackled = true;
-        ShowToast("Test: TACKLED light on for 10 seconds. Nothing is sent to Discord.");
+        _lastTackleAlarm = DateTime.UtcNow;
+        AttentionRequested?.Invoke(AttentionKind.Tackled);
+        ShowToast("Test: TACKLED light and sound for 10 seconds. Nothing is sent to Discord.");
+    }
+
+    // ================================================================ attention (sound, taskbar)
+
+    private static readonly TimeSpan TackleAlarmRepeat = TimeSpan.FromSeconds(15);
+    private DateTime _lastTackleAlarm = DateTime.MinValue;
+
+    /// <summary>Raised when the pilot must notice something without looking at the app. The window plays the sound and flashes.</summary>
+    public event Action<AttentionKind>? AttentionRequested;
+
+    /// <summary>First run: ask whether to keep the window above the game.</summary>
+    public bool AskTopmost => !Settings.TopmostAsked && !Settings.Topmost && !_demo;
+
+    public void TopmostAnswered()
+    {
+        Settings.TopmostAsked = true;
+        _store.Save(Settings);
+        Raise(nameof(AskTopmost));
     }
 
     // ================================================================ actions
@@ -754,6 +784,7 @@ public sealed class MainViewModel : ObservableObject
         status?.SetFailed(error);
         if (kind is AlertKind.Tackled or AlertKind.Destroyed) FailedAlert = new AlertFailure(kind, ctx, error, DateTime.Now);
         if (kind == AlertKind.Test) ShowToast($"Discord message failed: {error}", error: true);
+        else AttentionRequested?.Invoke(AttentionKind.SendFailed);
         return false;
     }
 

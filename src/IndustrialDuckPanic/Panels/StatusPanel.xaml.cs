@@ -18,7 +18,8 @@ public partial class StatusPanel : UserControl
         DataContext = vm;
         Loaded += (_, _) =>
         {
-            Topmost.IsChecked = Window.GetWindow(this)?.Topmost == true;
+            Sound.IsChecked = _vm.Settings.SoundEnabled;
+            Flash.IsChecked = _vm.Settings.FlashTaskbar;
             ShowFolder();
             UpdateText.Text = $"Version {UpdateService.CurrentVersion}";
         };
@@ -27,10 +28,10 @@ public partial class StatusPanel : UserControl
     private void ShowFolder() =>
         FolderText.Text = _vm.Settings.GamelogFolder ?? GameLogWatcher.DefaultFolder;
 
-    private void Topmost_Click(object sender, RoutedEventArgs e)
+    private void Attention_Click(object sender, RoutedEventArgs e)
     {
-        if (Window.GetWindow(this) is { } w) w.Topmost = Topmost.IsChecked == true;
-        _vm.Settings.Topmost = Topmost.IsChecked == true;
+        _vm.Settings.SoundEnabled = Sound.IsChecked == true;
+        _vm.Settings.FlashTaskbar = Flash.IsChecked == true;
         _vm.SaveSettings();
     }
 

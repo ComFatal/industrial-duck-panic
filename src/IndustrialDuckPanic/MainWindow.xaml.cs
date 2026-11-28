@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using IndustrialDuckPanic.Panels;
+using IndustrialDuckPanic.Services;
 using IndustrialDuckPanic.ViewModels;
 using Microsoft.Win32;
 
@@ -42,6 +43,12 @@ public partial class MainWindow : Window
         Closing += (_, _) => { if (demo is null) { SaveWindow(); _vm.Shutdown(); } };
         SourceInitialized += (_, _) => UseDarkTitleBar();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) ClosePanel(); };
+
+        _vm.AttentionRequested += kind =>
+        {
+            if (_vm.Settings.SoundEnabled) AttentionService.PlaySound(kind);
+            if (_vm.Settings.FlashTaskbar) AttentionService.FlashTaskbar(this);
+        };
 
         // Leaving the character: close panels that need one.
         _vm.PropertyChanged += (_, e) =>
@@ -98,6 +105,15 @@ public partial class MainWindow : Window
     private async void PanicStatus_Click(object sender, RoutedEventArgs e) => await _vm.RetryPanicAsync();
     private async void RetryAlert_Click(object sender, RoutedEventArgs e) => await _vm.RetryFailedAlertAsync();
     private void DismissAlert_Click(object sender, RoutedEventArgs e) => _vm.DismissFailedAlert();
+
+    private void Pin_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Settings.Topmost = Topmost;
+        _vm.TopmostAnswered();
+    }
+
+    private void TopmostYes_Click(object sender, RoutedEventArgs e) { Topmost = true; Pin_Click(sender, e); }
+    private void TopmostNo_Click(object sender, RoutedEventArgs e) { Topmost = false; Pin_Click(sender, e); }
 
     private void LoadConfig_Click(object sender, RoutedEventArgs e)
     {

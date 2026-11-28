@@ -48,6 +48,11 @@
                             </Ellipse>
                         </StackPanel>
                     </ToggleButton>
+                    <ToggleButton x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource TabButton}" Click="Pin_Click"
+                                  IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  ToolTip="Keep the window above the game" AutomationProperties.Name="Keep the window above the game">
+                        <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
+                    </ToggleButton>
                 </DockPanel>
             </Border>
 
@@ -92,15 +97,32 @@
                         Visibility="{Binding GamelogWarning, Converter={StaticResource NullToCollapsed}}">
                     <TextBlock Text="{Binding GamelogWarning}" Style="{StaticResource Muted}" Foreground="{StaticResource AccentBrush}" />
                 </Border>
+                <!-- first run: offer to keep the window above the game -->
+                <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,1" Padding="14,8"
+                        Visibility="{Binding AskTopmost, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="No" Style="{StaticResource ActionButton}" Padding="12,5" Margin="6,0,0,0" VerticalAlignment="Center" Click="TopmostNo_Click" />
+                        <Button DockPanel.Dock="Right" Content="Yes" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="10,0,0,0" VerticalAlignment="Center" Click="TopmostYes_Click" />
+                        <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center"
+                                   Text="Keep this window above the game? You can change it any time with the pin at the top." />
+                    </DockPanel>
+                </Border>
 
                 <!-- TACKLED -->
                 <StackPanel Margin="14,16,14,0">
                     <c:TackledBar IsActive="{Binding IsTackled}" />
-                    <Grid Height="22" Margin="0,4,0,0">
-                        <TextBlock Text="{Binding TackleText}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Visibility="{Binding IsTackled, Converter={StaticResource BoolToVis}}" Foreground="{StaticResource AccentBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,70,0" />
-                        <Button Content="Silence" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Silence_Click"
-                                Visibility="{Binding IsTackled, Converter={StaticResource BoolToVis}}" ToolTip="Stop the blinking light. No message is sent." />
+                    <Grid x:Name="TackleRow" Height="40">
+                    <DockPanel Margin="0,6,0,0" Visibility="{Binding IsTackled, Converter={StaticResource BoolToVis}}">
+                        <Button DockPanel.Dock="Right" Click="Silence_Click" Style="{StaticResource ActionButton}" BorderBrush="{StaticResource AccentBrush}"
+                                FontSize="14" Padding="16,6" Margin="10,0,0,0" ToolTip="Stop the light and the sound. No message is sent.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74F;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="SILENCE" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding TackleText}" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
                     </Grid>
                 </StackPanel>
                 </StackPanel>

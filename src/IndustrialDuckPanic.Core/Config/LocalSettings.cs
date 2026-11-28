@@ -23,6 +23,11 @@ public sealed class LocalSettings
     [JsonPropertyName("windowLeft")] public double? WindowLeft { get; set; }
     [JsonPropertyName("windowTop")] public double? WindowTop { get; set; }
     [JsonPropertyName("topmost")] public bool Topmost { get; set; }
+    /// <summary>True once the pilot answered the "keep above the game" question.</summary>
+    [JsonPropertyName("topmostAsked")] public bool TopmostAsked { get; set; }
+
+    [JsonPropertyName("sound")] public bool SoundEnabled { get; set; } = true;
+    [JsonPropertyName("flashTaskbar")] public bool FlashTaskbar { get; set; } = true;
 
     [JsonIgnore]
     public string? RefreshToken
