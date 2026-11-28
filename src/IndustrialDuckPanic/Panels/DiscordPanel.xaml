@@ -38,7 +38,7 @@
                 <PasswordBox x:Name="WebhookUrlBox" ToolTip="The URL is encrypted in IDP.config and never shown again." />
 
                 <TextBlock Text="Messages" Style="{StaticResource FieldLabel}" />
-                <TextBlock Style="{StaticResource Muted}" Text="You can use %personnage_name%, %system%, %ship% and %attacker% (tackled only)." Margin="0,0,0,4" />
+                <TextBlock Style="{StaticResource Muted}" Text="You can use %character_name%, %system%, %ship% and %attacker% (tackled only)." Margin="0,0,0,4" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72" />
@@ -99,7 +99,7 @@
             <StackPanel>
                 <TextBlock Text="Share configuration" Style="{StaticResource H2}" Margin="0" />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0"
-                           Text="SAVE creates a file named IDP.config. This is the file to share with the members of your corporation or alliance, for example in a pinned Discord message. Each member opens Discord → Load configuration and picks it." />
+                           Text="SAVE creates a file named IDP.config (IDP = Industrial Duck Panic). This is the file to share with the members of your corporation or alliance, for example in a pinned Discord message. Each member opens Discord → Load configuration and picks it." />
                 <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
                            Text="The webhook URL inside the file is encrypted: members can use it from the app but cannot read it or copy it elsewhere. Editing the file by hand breaks it." />
             </StackPanel>

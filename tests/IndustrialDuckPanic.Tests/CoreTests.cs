@@ -180,6 +180,14 @@ public class DiscordTests
             MessageTemplates.Render(new MessageSet().ImOk, new MessageContext("Mining Duck", null, null)));
         Assert.Equal("by Rat", MessageTemplates.Render("by %ATTACKER%", new MessageContext("a", "b", "c", "Rat")));
     }
+
+    [Fact]
+    public void Old_character_placeholders_still_work()
+    {
+        var ctx = new MessageContext("Mining Duck", "1DQ1-A", "Rorqual");
+        Assert.Equal("Mining Duck / Mining Duck / Mining Duck",
+            MessageTemplates.Render("%character_name% / %personnage_name% / %character%", ctx));
+    }
 }
 
 public class EsiTests

@@ -25,11 +25,12 @@
 
 | | |
 |---|---|
-| **TACKLED** | The bar blinks orange and the beacons spin when a warp scrambler or disruptor lands on you. One Discord message is sent per tackle. |
-| **PANIC** | Rorqual only. Lift the glass cover, press the big red button, and Discord is warned. |
+| **TACKLED** | The bar blinks orange, the beacons spin, a sound plays and the taskbar button blinks when a warp scrambler or disruptor lands on you. One Discord message is sent per tackle. |
+| **PANIC** | Rorqual only. Lift the glass cover, press the big red button, and Discord is warned. The radar sweeps and the time shows only once Discord has the message; if it fails, the button turns red with RETRY. |
 | **Ship lost** | When your industrial ship turns into a capsule in space, a message is sent automatically. |
 | **I'M OK** | Tells Discord you are alive and safe, and turns the alerts off. |
-| **ON / OFF switch** | Moves by itself: OFF when docked, ON in space, middle when the state is unknown. |
+| **ON / OFF switch** | An indicator, not a control: OFF when docked, ON in space, middle when the state is unknown. |
+| **Banners** | A red banner stays at the top when an alert did not reach Discord (with RETRY) or when alerts are off (no `IDP.config`). |
 | **Status** | Shows at a glance if EVE, Discord and the game logs are working, plus your ship and system. |
 
 The app only works in an Industrial Command Ship or a Capital Industrial Ship (Porpoise, Orca, Rorqual and their variants). The list comes live from EVE, so a new hull is picked up automatically.
@@ -70,13 +71,14 @@ Nothing else in the app works until a character is connected.
 
 Click **Send test message** to check that everything works.
 
-Messages can use `%personnage_name%`, `%system%`, `%ship%` and `%attacker%` (tackle only).
+Messages can use `%character_name%`, `%system%`, `%ship%` and `%attacker%` (tackle only). The older `%personnage_name%` still works.
 
 ## Good to know
 
 - **Tackle detection reads the game logs** in `Documents\EVE\logs\Gamelogs` and needs the game client in **English**. If your logs are elsewhere (OneDrive, other drive), change the folder in Status.
 - **The app never touches the game.** It does not press keys, click, type in chat, read the game's memory or automate anything. PANIC in the app warns Discord; it does **not** activate the module in game, do that yourself.
-- **One character at a time.** Built for the solo miner who multiboxes miners with one booster.
+- **Multiboxing:** open the app once per account. Each window keeps its own character, position and hotkeys. The button next to the pin (top right) switches to a compact window with only the alerts, PANIC and I'M OK; the pin keeps the window above the game.
+- **Global hotkeys** for PANIC (press twice within 2 seconds) and I'M OK can be turned on in Status. They work while the game has the focus and never send anything to the game.
 - **The webhook URL is encrypted** inside `IDP.config`: members can use it from the app but cannot read it, and editing the file by hand breaks it. This stops casual copying, not a determined reverse engineer.
 - **Your data stays on your PC.** The EVE token is stored encrypted for your Windows account. Your character name, ship and system go only to the Discord webhook of your configuration. Nothing is sent to the authors.
 
@@ -84,10 +86,10 @@ Messages can use `%personnage_name%`, `%system%`, `%ship%` and `%attacker%` (tac
 
 | Problem | Fix |
 |---|---|
-| Login says port 8642 is in use | Close the program using that port and try again. |
-| TACKLED never lights up | Status → *Game logs* must be green. Check the log folder and that the game is in English. Use *Test the TACKLED light* to check the display. |
-| Discord dot is red | Status shows why: no configuration loaded, webhook deleted in Discord, or a configuration made for another corporation/alliance. |
-| "ERROR, NOT IN ALLOWED SHIP LIST" | You are not in a Porpoise, Orca or Rorqual. Alerts are off in other ships. |
+| Login says port 8642 is busy | Finish the login in your other Industrial Duck Panic window, or close the program using that port, and try again. |
+| TACKLED never lights up | Status → *Game logs* must be green. Check the log folder and that the game is in English. Use *Test the TACKLED alert* to check the light and the sound. |
+| Status shows a red ✕ | Status shows why: no configuration loaded, webhook deleted in Discord, or a configuration made for another corporation/alliance. |
+| "STANDBY · … is not a supported ship" | You are not in a Porpoise, Orca or Rorqual. The app stands by in other ships. |
 | The app crashed | Details are in `%AppData%\IndustrialDuckPanic\crash.log`. Please attach it to an [issue](https://github.com/ComFatal/rorqual-panic/issues). |
 
 To remove access from the EVE side: [EVE third-party applications](https://community.eveonline.com/support/third-party-applications/).
@@ -118,7 +120,7 @@ dotnet run --project src/IndustrialDuckPanic                         # run the a
 dotnet run --project src/IndustrialDuckPanic -- --demo tackled       # offline demo, no account needed
 ```
 
-Demo scenarios: `rorqual`, `tackled`, `panic`, `wrong`, `docked`, `lost`, `error`. Add `--panel status` (or `discord`, `usage`, `legal`, `character`) to open a panel.
+Demo scenarios: `rorqual`, `tackled`, `panic`, `wrong`, `docked`, `lost`, `error`, `failed`, `sent`, `noconfig`. Add `--compact` for the compact window, `--panel status` (or `discord`, `usage`, `legal`, `character`) to open a panel.
 
 | Folder | Content |
 |---|---|

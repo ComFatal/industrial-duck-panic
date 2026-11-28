@@ -4,14 +4,17 @@ namespace IndustrialDuckPanic.Core.Discord;
 
 public enum AlertKind { Test, Tackled, Panic, Destroyed, ImOk }
 
-/// <summary>The Discord message texts. Placeholders: %personnage_name%, %system%, %ship%, %attacker%.</summary>
+/// <summary>
+/// The Discord message texts. Placeholders: %character_name%, %system%, %ship%, %attacker%.
+/// The old %personnage_name% and %character% still work, so configurations already shared keep working.
+/// </summary>
 public sealed class MessageSet
 {
-    [JsonPropertyName("test")] public string Test { get; set; } = "Industrial Duck Panic test message from %personnage_name%. The webhook works.";
-    [JsonPropertyName("tackled")] public string Tackled { get; set; } = "%personnage_name% tackled in %system% on a %ship%";
-    [JsonPropertyName("panic")] public string Panic { get; set; } = "%personnage_name% in %system% engaged PANIC";
-    [JsonPropertyName("destroyed")] public string Destroyed { get; set; } = "%personnage_name% lost his %ship% in %system%";
-    [JsonPropertyName("ok")] public string ImOk { get; set; } = "%personnage_name% is alive and safe in %system%";
+    [JsonPropertyName("test")] public string Test { get; set; } = "Industrial Duck Panic test message from %character_name%. The webhook works.";
+    [JsonPropertyName("tackled")] public string Tackled { get; set; } = "%character_name% tackled in %system% on a %ship%";
+    [JsonPropertyName("panic")] public string Panic { get; set; } = "%character_name% in %system% engaged PANIC";
+    [JsonPropertyName("destroyed")] public string Destroyed { get; set; } = "%character_name% lost their %ship% in %system%";
+    [JsonPropertyName("ok")] public string ImOk { get; set; } = "%character_name% is alive and safe in %system%";
 
     public string Get(AlertKind kind) => kind switch
     {
@@ -30,11 +33,12 @@ public sealed record MessageContext(string CharacterName, string? SystemName, st
 
 public static class MessageTemplates
 {
-    public const string PlaceholderHelp = "%personnage_name%  %system%  %ship%  %attacker%";
+    public const string PlaceholderHelp = "%character_name%  %system%  %ship%  %attacker%";
 
     public static string Render(string template, MessageContext ctx) =>
         template
-            .Replace("%personnage_name%", ctx.CharacterName, StringComparison.OrdinalIgnoreCase)
+            .Replace("%character_name%", ctx.CharacterName, StringComparison.OrdinalIgnoreCase)
+            .Replace("%personnage_name%", ctx.CharacterName, StringComparison.OrdinalIgnoreCase) // first name of the placeholder
             .Replace("%character%", ctx.CharacterName, StringComparison.OrdinalIgnoreCase)
             .Replace("%system%", string.IsNullOrWhiteSpace(ctx.SystemName) ? "unknown system" : ctx.SystemName, StringComparison.OrdinalIgnoreCase)
             .Replace("%ship%", string.IsNullOrWhiteSpace(ctx.ShipName) ? "unknown ship" : ctx.ShipName, StringComparison.OrdinalIgnoreCase)

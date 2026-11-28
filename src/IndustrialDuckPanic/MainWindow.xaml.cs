@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         // Leaving the character: close panels that need one.
         _vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.IsConnected) && !_vm.IsConnected && _openTab is "discord" or "usage" or "status")
+            if (e.PropertyName == nameof(MainViewModel.IsConnected) && !_vm.IsConnected && _openTab is "discord" or "status")
                 ClosePanel();
         };
     }

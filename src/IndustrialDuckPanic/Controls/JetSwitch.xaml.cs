@@ -6,7 +6,10 @@ using IndustrialDuckPanic.ViewModels;
 
 namespace IndustrialDuckPanic.Controls;
 
-/// <summary>OFF (top) when docked, ON (bottom) in space, middle on error or unknown state.</summary>
+/// <summary>
+/// Read-only indicator: OFF (top) when docked, ON (bottom) in space, middle on error or unknown state.
+/// A text label under the light names the state, so it reads as an indicator, not a control.
+/// </summary>
 public partial class JetSwitch : UserControl
 {
     public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(
@@ -52,6 +55,8 @@ public partial class JetSwitch : UserControl
 
         OffLabel.Foreground = Position == SwitchPosition.Off ? LabelOn : LabelOff;
         OnLabel.Foreground = Position == SwitchPosition.On ? LabelOn : LabelOff;
+
+        StateLabel.Text = Position switch { SwitchPosition.Off => "DOCKED", SwitchPosition.On => "IN SPACE", _ => "UNKNOWN" };
 
         var lit = Position == SwitchPosition.On;
         Led.Fill = lit ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x30));
