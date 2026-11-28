@@ -29,6 +29,34 @@ public sealed class LocalSettings
     [JsonPropertyName("sound")] public bool SoundEnabled { get; set; } = true;
     [JsonPropertyName("flashTaskbar")] public bool FlashTaskbar { get; set; } = true;
 
+    /// <summary>Small window with only the status, PANIC and I'M OK. Its size is kept apart from the full window.</summary>
+    [JsonPropertyName("compact")] public bool Compact { get; set; }
+    [JsonPropertyName("compactWidth")] public double? CompactWidth { get; set; }
+    [JsonPropertyName("compactHeight")] public double? CompactHeight { get; set; }
+
+    /// <summary>Global hotkeys, e.g. "Ctrl+Shift+F12". PANIC needs two presses.</summary>
+    [JsonPropertyName("hotkeys")] public bool HotkeysEnabled { get; set; }
+    [JsonPropertyName("panicHotkey")] public string? PanicHotkey { get; set; } = "Ctrl+Shift+F12";
+    [JsonPropertyName("okHotkey")] public string? ImOkHotkey { get; set; } = "Ctrl+Shift+F11";
+
+    /// <summary>
+    /// Settings for an extra window (multiboxing): the group's configuration and the preferences of the first window,
+    /// but no character, no window position and no hotkeys (they would clash).
+    /// </summary>
+    public LocalSettings SharedCopy() => new()
+    {
+        EncodedConfig = EncodedConfig,
+        AllowedShips = AllowedShips,
+        GamelogFolder = GamelogFolder,
+        Topmost = Topmost,
+        TopmostAsked = TopmostAsked,
+        SoundEnabled = SoundEnabled,
+        FlashTaskbar = FlashTaskbar,
+        Compact = Compact,
+        CompactWidth = CompactWidth,
+        CompactHeight = CompactHeight,
+    };
+
     [JsonIgnore]
     public string? RefreshToken
     {
@@ -70,24 +98,37 @@ public sealed class LocalSettings
     }
 }
 
-public sealed class LocalSettingsStore(string folder)
+/// <summary>
+/// Settings file of one window. Slot 0 is the first window (settings.json); each extra window open at the same time
+/// (one per character when multiboxing) gets its own slot and file (settings-2.json, settings-3.json…).
+/// </summary>
+public sealed class LocalSettingsStore(string folder, int slot = 0)
 {
-    public static LocalSettingsStore Default() =>
-        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppConstants.AppId));
+    public static LocalSettingsStore Default(int slot = 0) =>
+        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppConstants.AppId), slot);
 
-    public string FilePath => Path.Combine(folder, "settings.json");
+    public int Slot => slot;
+
+    public string FilePath => Path.Combine(folder, slot == 0 ? "settings.json" : $"settings-{slot + 1}.json");
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    /// <summary>Loads this slot's settings. A new extra slot starts from the shared part of the first window's settings.</summary>
     public LocalSettings Load()
+    {
+        if (TryRead(FilePath) is { } settings) return settings;
+        if (slot > 0 && TryRead(new LocalSettingsStore(folder).FilePath) is { } main) return main.SharedCopy();
+        return new LocalSettings();
+    }
+
+    private static LocalSettings? TryRead(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<LocalSettings>(File.ReadAllText(FilePath), Json) ?? new LocalSettings();
+            if (File.Exists(path)) return JsonSerializer.Deserialize<LocalSettings>(File.ReadAllText(path), Json);
         }
         catch { /* corrupted file: start fresh */ }
-        return new LocalSettings();
+        return null;
     }
 
     public void Save(LocalSettings settings)

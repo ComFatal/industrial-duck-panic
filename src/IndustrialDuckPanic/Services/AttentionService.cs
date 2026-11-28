@@ -6,7 +6,7 @@ using System.Windows.Interop;
 
 namespace IndustrialDuckPanic.Services;
 
-public enum AttentionKind { Tackled, ShipLost, SendFailed }
+public enum AttentionKind { Tackled, ShipLost, SendFailed, HotkeyArmed }
 
 /// <summary>
 /// Gets the pilot's attention when the app is not looked at: a short sound and a blinking taskbar button.
@@ -22,6 +22,8 @@ public static class AttentionService
         [AttentionKind.ShipLost] = Wav((440, 0.25), (0, 0.05), (330, 0.25), (0, 0.05), (220, 0.5)),
         // short low buzz, twice
         [AttentionKind.SendFailed] = Wav((196, 0.18), (0, 0.08), (196, 0.18)),
+        // short rising blip: "press again to confirm"
+        [AttentionKind.HotkeyArmed] = Wav((990, 0.07), (1320, 0.09)),
     };
 
     private static SoundPlayer? _player; // kept alive while the sound plays

@@ -4,7 +4,7 @@
         xmlns:c="clr-namespace:IndustrialDuckPanic.Controls"
         xmlns:p="clr-namespace:IndustrialDuckPanic.Panels"
         xmlns:vm="clr-namespace:IndustrialDuckPanic.ViewModels"
-        Title="Industrial Duck Panic" Icon="Assets/app.ico"
+        Title="{Binding WindowTitle}" Icon="Assets/app.ico"
         Width="430" Height="720" MinWidth="340" MinHeight="560"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="{StaticResource BodyFont}"
@@ -40,7 +40,7 @@
                     <ToggleButton x:Name="TabLegal" DockPanel.Dock="Left" Style="{StaticResource TabButton}" Content="Legal" Click="Tab_Click" Tag="legal" />
                     <ToggleButton x:Name="TabStatus" DockPanel.Dock="Right" Style="{StaticResource TabButton}" Click="Tab_Click" Tag="status" IsEnabled="{Binding IsConnected}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Status" VerticalAlignment="Center" />
+                            <TextBlock x:Name="StatusLabel" Text="Status" VerticalAlignment="Center" />
                             <Ellipse Width="16" Height="10" Margin="7,0,0,0" VerticalAlignment="Center" Fill="{Binding OverallHealth, Converter={StaticResource HealthBrush}}">
                                 <Ellipse.Effect>
                                     <DropShadowEffect Color="{Binding OverallHealth, Converter={StaticResource HealthBrush}, ConverterParameter=color}" BlurRadius="8" ShadowDepth="0" />
@@ -52,6 +52,10 @@
                                   IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}}"
                                   ToolTip="Keep the window above the game" AutomationProperties.Name="Keep the window above the game">
                         <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="CompactButton" DockPanel.Dock="Right" Style="{StaticResource TabButton}" Click="Compact_Click"
+                                  ToolTip="Compact window: status, PANIC and I'M OK only">
+                        <TextBlock x:Name="CompactGlyph" Text="&#xE73F;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
                     </ToggleButton>
                 </DockPanel>
             </Border>
@@ -70,26 +74,24 @@
                 <!-- banners: things the pilot must not miss. They stay until the situation changes or the pilot reacts. -->
                 <Border Background="#FF3A0B0E" BorderBrush="#FFFF4A52" BorderThickness="0,0,0,1" Padding="14,8"
                         Visibility="{Binding AlertsBanner, Converter={StaticResource NullToCollapsed}}">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Load IDP.config…" Style="{StaticResource ActionButton}" Padding="10,5" Margin="10,0,0,0"
-                                VerticalAlignment="Center" Click="LoadConfig_Click"
+                    <StackPanel>
+                        <TextBlock Text="{Binding AlertsBanner.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="#FFFF8A8A" />
+                        <TextBlock Text="{Binding AlertsBanner.Text}" Style="{StaticResource Muted}" Foreground="#FFEBD2D2" />
+                        <Button Content="Load IDP.config…" Style="{StaticResource ActionButton}" Padding="10,5" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                Click="LoadConfig_Click"
                                 Visibility="{Binding AlertsBanner.OfferLoadConfig, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}" />
-                        <StackPanel>
-                            <TextBlock Text="{Binding AlertsBanner.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="#FFFF8A8A" />
-                            <TextBlock Text="{Binding AlertsBanner.Text}" Style="{StaticResource Muted}" Foreground="#FFEBD2D2" />
-                        </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
                 </Border>
                 <Border Background="{StaticResource HazardRedBrush}" BorderBrush="#FFFF4A52" BorderThickness="0,0,0,1" Padding="14,8"
                         Visibility="{Binding FailedAlert, Converter={StaticResource NullToCollapsed}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource LinkButton}" Foreground="White" FontSize="15" Margin="8,0,0,0"
-                                VerticalAlignment="Center" Click="DismissAlert_Click" ToolTip="Dismiss: do not send it" />
-                        <Button DockPanel.Dock="Right" Content="RETRY" Style="{StaticResource ActionButton}" Background="White" Foreground="#FF7E0A10" BorderBrush="White"
-                                FontSize="14" Padding="14,5" VerticalAlignment="Center" Click="RetryAlert_Click" />
+                                VerticalAlignment="Top" Click="DismissAlert_Click" ToolTip="Dismiss: do not send it" />
                         <StackPanel>
-                            <TextBlock Text="{Binding FailedAlert.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White" />
+                            <TextBlock Text="{Binding FailedAlert.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding FailedAlert.Detail}" Style="{StaticResource Muted}" Foreground="#FFFFE0E0" />
+                            <Button Content="RETRY" Style="{StaticResource ActionButton}" Background="White" Foreground="#FF7E0A10" BorderBrush="White"
+                                    FontSize="14" Padding="18,5" Margin="0,6,0,0" HorizontalAlignment="Left" Click="RetryAlert_Click" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -100,16 +102,18 @@
                 <!-- first run: offer to keep the window above the game -->
                 <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,1" Padding="14,8"
                         Visibility="{Binding AskTopmost, Converter={StaticResource BoolToVis}}">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="No" Style="{StaticResource ActionButton}" Padding="12,5" Margin="6,0,0,0" VerticalAlignment="Center" Click="TopmostNo_Click" />
-                        <Button DockPanel.Dock="Right" Content="Yes" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="10,0,0,0" VerticalAlignment="Center" Click="TopmostYes_Click" />
-                        <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center"
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Body}"
                                    Text="Keep this window above the game? You can change it any time with the pin at the top." />
-                    </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="Yes" Style="{StaticResource PrimaryButton}" Padding="14,5" Click="TopmostYes_Click" />
+                            <Button Content="No" Style="{StaticResource ActionButton}" Padding="14,5" Margin="6,0,0,0" Click="TopmostNo_Click" />
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
 
                 <!-- TACKLED -->
-                <StackPanel Margin="14,16,14,0">
+                <StackPanel x:Name="TackleArea" Margin="14,16,14,0">
                     <c:TackledBar IsActive="{Binding IsTackled}" />
                     <Grid x:Name="TackleRow" Height="40">
                     <DockPanel Margin="0,6,0,0" Visibility="{Binding IsTackled, Converter={StaticResource BoolToVis}}">
@@ -257,7 +261,7 @@
                         <TextBlock Grid.Row="0" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource DimBrush}">
                             <Run Text="Ship   " /><Run Text="{Binding ShipTypeName, Mode=OneWay}" Foreground="{StaticResource TextBrush}" />
                         </TextBlock>
-                        <TextBlock Grid.Row="0" Grid.Column="1" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource DimBrush}" Text="{Binding CharacterName}" />
+                        <TextBlock x:Name="FooterCharacter" Grid.Row="0" Grid.Column="1" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource DimBrush}" Text="{Binding CharacterName}" />
                         <TextBlock Grid.Row="1" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource DimBrush}">
                             <Run Text="System " /><Run Text="{Binding SystemName, Mode=OneWay}" Foreground="{StaticResource TextBrush}" /><Run Text=" " /><Run Text="{Binding SecurityText, Mode=OneWay}" />
                         </TextBlock>
@@ -282,11 +286,11 @@
                 <StackPanel Grid.Row="4">
                     <Border Background="{StaticResource HazardRedBrush}" BorderBrush="#FFFF4A52" BorderThickness="0,1,0,0" Padding="8,10"
                             Visibility="{Binding ShowShipError, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="ERROR, NOT IN ALLOWED SHIP LIST" HorizontalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White" />
+                        <TextBlock Text="ERROR, NOT IN ALLOWED SHIP LIST" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White" />
                     </Border>
                     <Border Background="{StaticResource HazardRedBrush}" BorderBrush="#FFFF4A52" BorderThickness="0,1,0,0" Padding="8,10"
                             Visibility="{Binding ShowShipLost, Converter={StaticResource BoolToVis}}">
-                        <TextBlock HorizontalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White">
+                        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White">
                             <Run Text="SHIP LOST · " /><Run Text="{Binding ShipLostText, Mode=OneWay}" />
                         </TextBlock>
                     </Border>

@@ -44,6 +44,8 @@
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  I'M OK tells Discord you are alive and safe, and turns the alerts off." />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  Ship loss is detected when your allowed ship turns into a capsule in space. A message is sent automatically." />
                 <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  The switch moves by itself: OFF docked, ON in space, middle when the state is unknown (offline, error)." />
+                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  Multiboxing: open the app once per account. Each window keeps its own character, position and hotkeys, and comes back the same way next time. The button next to the pin switches to a compact window (status, PANIC, I'M OK)." />
+                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="•  Global hotkeys for PANIC (press twice) and I'M OK can be turned on in Status. They work while the game has the focus." />
                 <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0" Text="Tackle detection reads the English game client logs (Documents\EVE\logs\Gamelogs). Nothing is ever sent or typed in game." />
             </StackPanel>
         </Border>

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using IndustrialDuckPanic.Core;
+using IndustrialDuckPanic.Services;
 using Velopack;
 
 namespace IndustrialDuckPanic;
@@ -12,6 +13,9 @@ public static class Program
     {
         // Must run first: handles install/update/uninstall hooks of the Velopack installer.
         VelopackApp.Build().Run();
+
+        // One settings file per window open at the same time (multiboxing). The offline demo never saves anything.
+        if (!args.Contains("--demo")) InstanceSlot.Claim();
 
         var app = new App();
         app.InitializeComponent();

@@ -92,5 +92,31 @@
                 <TextBlock x:Name="UpdateText" Style="{StaticResource Muted}" Margin="0,8,0,0" />
             </StackPanel>
         </Border>
+
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Text="Hotkeys" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                <CheckBox x:Name="HotkeysOn" Content="Global hotkeys (they work while the game has the focus)" Click="Hotkeys_Click" />
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="PANIC (press twice)" Style="{StaticResource Label}" FontSize="13" VerticalAlignment="Center" />
+                    <TextBox x:Name="PanicKey" Grid.Row="0" Grid.Column="1" Tag="panic" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                             PreviewKeyDown="HotkeyBox_KeyDown" GotKeyboardFocus="HotkeyBox_GotFocus" LostKeyboardFocus="HotkeyBox_LostFocus" />
+                    <TextBlock Grid.Row="1" Text="I'M OK" Style="{StaticResource Label}" FontSize="13" VerticalAlignment="Center" Margin="0,6,0,0" />
+                    <TextBox x:Name="OkKey" Grid.Row="1" Grid.Column="1" Tag="ok" IsReadOnly="True" IsReadOnlyCaretVisible="False" Margin="0,6,0,0"
+                             PreviewKeyDown="HotkeyBox_KeyDown" GotKeyboardFocus="HotkeyBox_GotFocus" LostKeyboardFocus="HotkeyBox_LostFocus" />
+                </Grid>
+                <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                           Text="Click a box, then press the combination: Ctrl, Alt or Shift plus a key. Backspace clears it. PANIC needs a second press within 2 seconds, so one slip of the finger sends nothing. Nothing is ever sent to the game. With several windows open, give each one its own keys." />
+                <TextBlock x:Name="HotkeyStatus" Style="{StaticResource Body}" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

@@ -86,18 +86,21 @@ public partial class PanicButton : UserControl
         if (!IsArmed && _open) SetOpen(false);
     }
 
-    private void Glass_Click(object sender, MouseButtonEventArgs e) => TryOpen();
+    private void Glass_Click(object sender, MouseButtonEventArgs e) => TryOpen(focus: true);
 
     private void Glass_KeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Space) TryOpen();
+        if (e.Key is Key.Enter or Key.Space) TryOpen(focus: true);
     }
 
-    private void TryOpen()
+    /// <summary>Shows the cover lifting (PANIC hotkey, first press). Does not take the keyboard focus from the game.</summary>
+    public void LiftCover() => TryOpen(focus: false);
+
+    private void TryOpen(bool focus)
     {
-        if (!IsArmed || _open) return;
-        SetOpen(true);
-        Dome.Focus();
+        if (!IsArmed) return;
+        if (!_open) SetOpen(true);
+        if (focus) Dome.Focus();
         RestartCloseTimer(TimeSpan.FromSeconds(8));
     }
 

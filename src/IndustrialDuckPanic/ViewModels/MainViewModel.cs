@@ -51,7 +51,7 @@ public sealed class MainViewModel : ObservableObject
         _auth = new EsiAuth(_http);
         _esi = new EsiClient(_http);
         _discord = new DiscordWebhook(_http);
-        _store = LocalSettingsStore.Default();
+        _store = LocalSettingsStore.Default(InstanceSlot.Current);
         Settings = _store.Load();
         _shipMonitor = new ShipMonitor(IsAllowedType);
 
@@ -76,7 +76,10 @@ public sealed class MainViewModel : ObservableObject
     public int CharacterId { get => _characterId; private set { if (Set(ref _characterId, value)) Raise(nameof(PortraitUrl)); } }
 
     private string _characterName = "";
-    public string CharacterName { get => _characterName; private set => Set(ref _characterName, value); }
+    public string CharacterName { get => _characterName; private set { if (Set(ref _characterName, value)) Raise(nameof(WindowTitle)); } }
+
+    /// <summary>Character first, so each window can be told apart in the taskbar when multiboxing.</summary>
+    public string WindowTitle => string.IsNullOrEmpty(CharacterName) ? AppConstants.AppName : $"{CharacterName} · {AppConstants.AppName}";
 
     public string? PortraitUrl => CharacterId > 0 ? $"https://images.evetech.net/characters/{CharacterId}/portrait?size=128" : null;
 
@@ -392,7 +395,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (System.Net.HttpListenerException)
         {
-            ShowToast($"Port {AppConstants.CallbackPort} is used by another program. Close it and try again.", error: true);
+            ShowToast($"Port {AppConstants.CallbackPort} is busy: finish the EVE login in your other Industrial Duck Panic window first, or close the program using it.", error: true);
         }
         catch (Exception ex)
         {

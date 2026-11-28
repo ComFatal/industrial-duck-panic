@@ -96,6 +96,39 @@ public class ConfigTests
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
+
+    [Fact]
+    public void Extra_window_gets_its_own_file_seeded_with_shared_settings_only()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "idp-settings-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var main = new LocalSettingsStore(dir);
+            main.Save(new LocalSettings
+            {
+                CharacterId = 5, CharacterName = "Main Duck", RefreshToken = "main-refresh", Config = Sample(),
+                WindowLeft = 100, SoundEnabled = false, HotkeysEnabled = true,
+            });
+
+            var second = new LocalSettingsStore(dir, slot: 1);
+            Assert.NotEqual(main.FilePath, second.FilePath);
+            Assert.EndsWith("settings-2.json", second.FilePath);
+
+            var seeded = second.Load();
+            Assert.Null(seeded.CharacterId);
+            Assert.Null(seeded.RefreshToken);
+            Assert.Null(seeded.WindowLeft);
+            Assert.False(seeded.HotkeysEnabled);
+            Assert.False(seeded.SoundEnabled);
+            Assert.Equal(Hook, seeded.Config!.WebhookUrl);
+
+            seeded.CharacterId = 7;
+            second.Save(seeded);
+            Assert.Equal(7, second.Load().CharacterId);
+            Assert.Equal(5, main.Load().CharacterId);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
 }
 
 public class DiscordTests
