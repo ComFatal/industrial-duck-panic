@@ -66,7 +66,7 @@ public sealed class MainViewModel : ObservableObject
     // ---------------------------------------------------------------- character
 
     private bool _isConnected;
-    public bool IsConnected { get => _isConnected; private set { if (Set(ref _isConnected, value)) Raise(nameof(ShowShipError)); Raise(nameof(CanImOk)); } }
+    public bool IsConnected { get => _isConnected; private set { if (Set(ref _isConnected, value)) Raise(nameof(ShowShipError)); Raise(nameof(CanImOk)); RaiseAlertState(); } }
 
     private bool _isLoggingIn;
     public bool IsLoggingIn { get => _isLoggingIn; private set => Set(ref _isLoggingIn, value); }
@@ -166,14 +166,14 @@ public sealed class MainViewModel : ObservableObject
     public IdpConfig? Config
     {
         get => _config;
-        private set { if (Set(ref _config, value)) { Raise(nameof(HasConfig)); Raise(nameof(ConfigSummary)); } }
+        private set { if (Set(ref _config, value)) { Raise(nameof(HasConfig)); Raise(nameof(ConfigSummary)); RaiseAlertState(); } }
     }
 
     public bool HasConfig => Config is not null;
     public string ConfigSummary => Config is null ? "No configuration loaded." : $"{Config.OwnerLabel} · made by {Config.CreatedBy} on {Config.CreatedAt.LocalDateTime:yyyy-MM-dd}";
 
     private bool _isConfigAuthorized;
-    public bool IsConfigAuthorized { get => _isConfigAuthorized; private set => Set(ref _isConfigAuthorized, value); }
+    public bool IsConfigAuthorized { get => _isConfigAuthorized; private set { if (Set(ref _isConfigAuthorized, value)) RaiseAlertState(); } }
 
     // ---------------------------------------------------------------- health
 
@@ -184,18 +184,64 @@ public sealed class MainViewModel : ObservableObject
     public string EsiDetail { get => _esiDetail; private set => Set(ref _esiDetail, value); }
 
     private Health _webhookHealth;
-    public Health WebhookHealth { get => _webhookHealth; private set { if (Set(ref _webhookHealth, value)) Raise(nameof(OverallHealth)); } }
+    public Health WebhookHealth { get => _webhookHealth; private set { if (Set(ref _webhookHealth, value)) { Raise(nameof(OverallHealth)); RaiseAlertState(); } } }
 
     private string _webhookDetail = "No configuration loaded";
-    public string WebhookDetail { get => _webhookDetail; private set => Set(ref _webhookDetail, value); }
+    public string WebhookDetail { get => _webhookDetail; private set { if (Set(ref _webhookDetail, value)) RaiseAlertState(); } }
 
     private Health _gamelogHealth;
-    public Health GamelogHealth { get => _gamelogHealth; private set => Set(ref _gamelogHealth, value); }
+    public Health GamelogHealth { get => _gamelogHealth; private set { if (Set(ref _gamelogHealth, value)) { Raise(nameof(OverallHealth)); Raise(nameof(GamelogWarning)); } } }
 
     private string _gamelogDetail = "Waiting for character";
-    public string GamelogDetail { get => _gamelogDetail; private set => Set(ref _gamelogDetail, value); }
+    public string GamelogDetail { get => _gamelogDetail; private set { if (Set(ref _gamelogDetail, value)) Raise(nameof(GamelogWarning)); } }
 
-    public Health OverallHealth => EsiHealth == Health.Ok && WebhookHealth == Health.Ok ? Health.Ok : Health.Error;
+    /// <summary>Red if anything is broken (tackle detection included), green if everything works, grey while checking.</summary>
+    public Health OverallHealth =>
+        EsiHealth == Health.Error || WebhookHealth == Health.Error || GamelogHealth == Health.Error ? Health.Error
+        : EsiHealth == Health.Ok && WebhookHealth == Health.Ok ? Health.Ok
+        : Health.Unknown;
+
+    // ---------------------------------------------------------------- alert readiness
+
+    /// <summary>True when an alert would really be sent: character, configuration for the right group.</summary>
+    public bool CanUseAlerts => IsConnected && Config is not null && IsConfigAuthorized;
+
+    private bool _demoAlertsOff;
+
+    /// <summary>Banner shown on the main screen when alerts would not reach Discord. Null when everything works.</summary>
+    public AlertsBanner? AlertsBanner
+    {
+        get
+        {
+            if (!IsConnected || (_demo && !_demoAlertsOff)) return null;
+            if (Config is null || _demoAlertsOff)
+                return new("ALERTS OFF", "No Discord configuration loaded: no alert will be sent. Load the IDP.config file of your corporation or alliance.", true);
+            if (_corporationId == 0) return null; // still reading the character's corporation
+            if (!IsConfigAuthorized)
+                return new("ALERTS OFF", $"This configuration is for {Config.OwnerLabel}, not for your corporation or alliance: no alert will be sent.", true);
+            if (WebhookHealth == Health.Error && FailedAlert is null) // a failed alert already says it
+                return new("DISCORD PROBLEM", $"{WebhookDetail} Alerts may not arrive.", false);
+            return null;
+        }
+    }
+
+    /// <summary>Shown when tackles can't be detected (game log folder missing).</summary>
+    public string? GamelogWarning => IsConnected && !_demo && GamelogHealth == Health.Error ? $"Tackle detection is off. {GamelogDetail}" : null;
+
+    private void RaiseAlertState()
+    {
+        Raise(nameof(CanUseAlerts));
+        Raise(nameof(AlertsBanner));
+    }
+
+    // ---------------------------------------------------------------- send state
+
+    public ActionStatus PanicStatus { get; } = new("PANIC");
+    public ActionStatus ImOkStatus { get; } = new("I'M OK");
+
+    private AlertFailure? _failedAlert;
+    /// <summary>Last automatic alert Discord did not get. Stays until the pilot retries or dismisses it.</summary>
+    public AlertFailure? FailedAlert { get => _failedAlert; private set { if (Set(ref _failedAlert, value)) Raise(nameof(AlertsBanner)); } }
 
     // ---------------------------------------------------------------- toast
 
@@ -235,7 +281,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Offline demo for screenshots and UI checks (--demo [rorqual|tackled|wrong|docked|lost|error]).
+    /// Offline demo for screenshots and UI checks (--demo [rorqual|tackled|wrong|docked|lost|error|failed|sent|noconfig]).
     /// No network, no Discord, nothing saved.
     /// </summary>
     public void StartDemo(string scenario)
@@ -273,8 +319,20 @@ public sealed class MainViewModel : ObservableObject
             ShipLostText = "Rorqual lost in 1DQ1-A";
             ShowShipLost = true;
         }
+        if (scenario == "failed")
+        {
+            _demoSendFails = true;
+            _lastPanicContext = CurrentContext();
+            PanicStatus.SetFailed("Discord unreachable (demo).");
+            FailedAlert = new AlertFailure(AlertKind.Tackled, CurrentContext(), "Discord unreachable (demo).", DateTime.Now);
+        }
+        if (scenario == "sent") PanicStatus.SetSent(DateTime.Now);
+        _demoAlertsOff = scenario == "noconfig";
         Raise(nameof(LocationText));
+        RaiseAlertState();
     }
+
+    private bool _demoSendFails;
 
     public void Shutdown()
     {
@@ -385,6 +443,10 @@ public sealed class MainViewModel : ObservableObject
         IsOnline = false;
         IsTackled = false;
         ShowShipLost = false;
+        PanicStatus.Reset();
+        ImOkStatus.Reset();
+        FailedAlert = null;
+        _lastPanicContext = null;
         Switch = SwitchPosition.Middle;
         GamelogHealth = Health.Unknown;
         GamelogDetail = "Waiting for character";
@@ -506,6 +568,7 @@ public sealed class MainViewModel : ObservableObject
                     EndTackle();
                     ShipLostText = $"{lostShip} lost in {lostIn}";
                     ShowShipLost = true;
+                    ImOkStatus.Reset();
                     _ = SendAsync(AlertKind.Destroyed, shipName: lostShip, systemName: lostIn);
                     break;
                 case ShipEventKind.Docked:
@@ -547,7 +610,10 @@ public sealed class MainViewModel : ObservableObject
                 case TackleEvent t when CanAlertTackle:
                     TackleText = $"{t.Kind} from {t.Attacker}";
                     if (_tackle.OnTackle(t.Attacker, now))
+                    {
+                        ImOkStatus.Reset();
                         _ = SendAsync(AlertKind.Tackled, attacker: t.Attacker);
+                    }
                     break;
                 case JumpEvent j:
                     SystemName = j.ToSystem;
@@ -603,13 +669,32 @@ public sealed class MainViewModel : ObservableObject
 
     // ================================================================ actions
 
-    public bool CanUseAlerts => IsConnected && Config is not null && IsConfigAuthorized;
+    private MessageContext? _lastPanicContext;
 
     public async Task PanicAsync()
     {
+        if (PanicStatus.IsSending) return; // no double PANIC while the first one is on its way
         if (!IsRorqual) { ShowToast("PANIC is only for the Rorqual.", error: true); return; }
-        await SendAsync(AlertKind.Panic);
+        _lastPanicContext = CurrentContext();
+        ImOkStatus.Reset();
+        await DeliverAsync(AlertKind.Panic, _lastPanicContext);
     }
+
+    /// <summary>Sends the failed PANIC again, with the system and ship of the first press.</summary>
+    public async Task RetryPanicAsync()
+    {
+        if (PanicStatus.IsSending || _lastPanicContext is null) return;
+        await DeliverAsync(AlertKind.Panic, _lastPanicContext);
+    }
+
+    public async Task RetryFailedAlertAsync()
+    {
+        if (FailedAlert is not { } failure) return;
+        FailedAlert = null;
+        await DeliverAsync(failure.Kind, failure.Context);
+    }
+
+    public void DismissFailedAlert() => FailedAlert = null;
 
     /// <summary>
     /// "I'm OK" works only in an allowed ship, or right after losing one (the pilot is in a capsule and says he got out).
@@ -618,35 +703,72 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task ImOkAsync()
     {
+        if (ImOkStatus.IsSending) return;
         if (!CanImOk)
         {
             ShowToast("I'M OK only works in an allowed ship (Porpoise, Orca, Rorqual).", error: true);
             return;
         }
-        if (await SendAsync(AlertKind.ImOk))
+        if (await DeliverAsync(AlertKind.ImOk, CurrentContext()))
         {
             EndTackle();
             ShowShipLost = false;
+            PanicStatus.Reset();
+            FailedAlert = null; // the corporation now knows the pilot is fine
         }
     }
 
     public Task<bool> SendTestAsync() => SendAsync(AlertKind.Test);
 
-    public async Task<bool> SendAsync(AlertKind kind, string? shipName = null, string? systemName = null, string? attacker = null)
+    public Task<bool> SendAsync(AlertKind kind, string? shipName = null, string? systemName = null, string? attacker = null) =>
+        DeliverAsync(kind, CurrentContext(shipName, systemName, attacker));
+
+    private MessageContext CurrentContext(string? shipName = null, string? systemName = null, string? attacker = null) =>
+        new(CharacterName, systemName ?? NullIfDash(SystemName), shipName ?? NullIfDash(ShipTypeName), attacker);
+
+    /// <summary>
+    /// Sends one message and reports the outcome where the pilot sees it: on the PANIC / I'M OK button for those,
+    /// in a banner that stays until dismissed for automatic alerts.
+    /// </summary>
+    private async Task<bool> DeliverAsync(AlertKind kind, MessageContext ctx)
     {
-        if (Config is null)
+        var status = kind switch { AlertKind.Panic => PanicStatus, AlertKind.ImOk => ImOkStatus, _ => null };
+        status?.SetSending();
+
+        var error = await TrySendAsync(kind, ctx);
+        if (error is null)
         {
-            ShowToast("No Discord configuration. Open Discord and load an IDP.config file.", error: true);
-            return false;
-        }
-        if (!IsConfigAuthorized)
-        {
-            ShowToast("This Discord configuration is not for your corporation or alliance.", error: true);
-            return false;
+            status?.SetSent(DateTime.Now);
+            if (FailedAlert?.Kind == kind) FailedAlert = null;
+            ShowToast(kind switch
+            {
+                AlertKind.Test => "Test message sent to Discord.",
+                AlertKind.Tackled => "Tackle alert sent to Discord.",
+                AlertKind.Panic => "PANIC alert sent to Discord.",
+                AlertKind.Destroyed => "Ship loss sent to Discord.",
+                _ => "\"I'm OK\" sent to Discord.",
+            });
+            return true;
         }
 
-        var text = MessageTemplates.Render(Config.Messages.Get(kind),
-            new MessageContext(CharacterName, systemName ?? NullIfDash(SystemName), shipName ?? NullIfDash(ShipTypeName), attacker));
+        status?.SetFailed(error);
+        if (kind is AlertKind.Tackled or AlertKind.Destroyed) FailedAlert = new AlertFailure(kind, ctx, error, DateTime.Now);
+        if (kind == AlertKind.Test) ShowToast($"Discord message failed: {error}", error: true);
+        return false;
+    }
+
+    /// <summary>Posts the message. Returns null when Discord accepted it, otherwise the reason for the pilot.</summary>
+    private async Task<string?> TrySendAsync(AlertKind kind, MessageContext ctx)
+    {
+        if (_demo)
+        {
+            await Task.Delay(900);
+            return _demoSendFails ? "Discord unreachable (demo)." : null;
+        }
+        if (Config is null) return "No Discord configuration loaded.";
+        if (!IsConfigAuthorized) return "This Discord configuration is not for your corporation or alliance.";
+
+        var text = MessageTemplates.Render(Config.Messages.Get(kind), ctx);
 
         // Alerts matter: retry network failures a few times.
         var attempts = kind == AlertKind.Test ? 1 : 3;
@@ -657,15 +779,7 @@ public sealed class MainViewModel : ObservableObject
                 await _discord.SendAsync(Config.WebhookUrl, text, Config.Ping, CancellationToken.None);
                 WebhookHealth = Health.Ok;
                 WebhookDetail = $"Last message sent at {DateTime.Now:HH:mm:ss}";
-                ShowToast(kind switch
-                {
-                    AlertKind.Test => "Test message sent to Discord.",
-                    AlertKind.Tackled => "Tackle alert sent to Discord.",
-                    AlertKind.Panic => "PANIC alert sent to Discord.",
-                    AlertKind.Destroyed => "Ship loss sent to Discord.",
-                    _ => "\"I'm OK\" sent to Discord.",
-                });
-                return true;
+                return null;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && i < attempts)
             {
@@ -675,11 +789,10 @@ public sealed class MainViewModel : ObservableObject
             {
                 WebhookHealth = Health.Error;
                 WebhookDetail = ex is DiscordException ? ex.Message : "Discord unreachable.";
-                ShowToast($"Discord message failed: {WebhookDetail}", error: true);
-                return false;
+                return WebhookDetail;
             }
         }
-        return false;
+        return "Discord unreachable.";
     }
 
     private static string? NullIfDash(string s) => s == "—" ? null : s;
@@ -703,6 +816,12 @@ public sealed class MainViewModel : ObservableObject
     // ================================================================ configuration
 
     private void UpdateConfigState()
+    {
+        try { ApplyConfigState(); }
+        finally { RaiseAlertState(); }
+    }
+
+    private void ApplyConfigState()
     {
         Config = Settings.Config;
         if (Config is null)

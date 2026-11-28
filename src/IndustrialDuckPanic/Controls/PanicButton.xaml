@@ -21,6 +21,12 @@
         <Ellipse Width="208" Height="208" Stroke="#FF111111" StrokeThickness="12" />
         <Ellipse Width="208" Height="208" Stroke="#FFF2C230" StrokeThickness="12" StrokeDashArray="1.026 1.026" Opacity="0.9" />
         <Ellipse Width="184" Height="184" Fill="#FF15171A" Stroke="#FF000000" StrokeThickness="2" />
+        <!-- send state ring: pulses amber while sending, blinks red when Discord did not get the message -->
+        <Ellipse x:Name="StatusRing" Width="226" Height="226" StrokeThickness="7" Stroke="#FFF0A020" Opacity="0" IsHitTestVisible="False">
+            <Ellipse.Effect>
+                <DropShadowEffect x:Name="StatusGlow" Color="#FFF0A020" BlurRadius="18" ShadowDepth="0" Opacity="0.9" />
+            </Ellipse.Effect>
+        </Ellipse>
 
         <!-- the dome -->
         <Button x:Name="Dome" Width="168" Height="168" Click="Dome_Click" Focusable="True" Cursor="Hand"

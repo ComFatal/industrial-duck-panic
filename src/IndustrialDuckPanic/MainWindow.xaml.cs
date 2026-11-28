@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using IndustrialDuckPanic.Panels;
 using IndustrialDuckPanic.ViewModels;
+using Microsoft.Win32;
 
 namespace IndustrialDuckPanic;
 
@@ -94,6 +95,22 @@ public partial class MainWindow : Window
     private async void Panic_Pressed(object? sender, EventArgs e) => await _vm.PanicAsync();
     private async void ImOk_Click(object sender, RoutedEventArgs e) => await _vm.ImOkAsync();
     private void Silence_Click(object sender, RoutedEventArgs e) => _vm.SilenceTackle();
+    private async void PanicStatus_Click(object sender, RoutedEventArgs e) => await _vm.RetryPanicAsync();
+    private async void RetryAlert_Click(object sender, RoutedEventArgs e) => await _vm.RetryFailedAlertAsync();
+    private void DismissAlert_Click(object sender, RoutedEventArgs e) => _vm.DismissFailedAlert();
+
+    private void LoadConfig_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            FileName = "IDP.config",
+            Filter = "Industrial Duck Panic configuration (*.config;*.conf)|*.config;*.conf|All files (*.*)|*.*",
+            Title = "Load the IDP.config file",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var (ok, message) = _vm.LoadConfigFile(dialog.FileName);
+        _vm.ShowToast(message, error: !ok);
+    }
 
     // ------------------------------------------------------------ window state
 

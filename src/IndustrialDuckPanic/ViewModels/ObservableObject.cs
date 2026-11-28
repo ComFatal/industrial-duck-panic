@@ -23,6 +23,9 @@ public enum Health { Unknown, Ok, Error }
 
 public enum SwitchPosition { Middle, Off, On }
 
+/// <summary>Where a Discord message stands: nothing yet, on its way, confirmed by Discord, or failed.</summary>
+public enum SendState { Idle, Sending, Sent, Failed }
+
 public sealed record ShipEntry(int TypeId, string Name, bool HasPanic)
 {
     public string IconUrl => $"https://images.evetech.net/types/{TypeId}/icon?size=64";

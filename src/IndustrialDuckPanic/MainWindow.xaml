@@ -61,8 +61,40 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
+                <StackPanel Grid.Row="0">
+                <!-- banners: things the pilot must not miss. They stay until the situation changes or the pilot reacts. -->
+                <Border Background="#FF3A0B0E" BorderBrush="#FFFF4A52" BorderThickness="0,0,0,1" Padding="14,8"
+                        Visibility="{Binding AlertsBanner, Converter={StaticResource NullToCollapsed}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Load IDP.config…" Style="{StaticResource ActionButton}" Padding="10,5" Margin="10,0,0,0"
+                                VerticalAlignment="Center" Click="LoadConfig_Click"
+                                Visibility="{Binding AlertsBanner.OfferLoadConfig, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding AlertsBanner.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="#FFFF8A8A" />
+                            <TextBlock Text="{Binding AlertsBanner.Text}" Style="{StaticResource Muted}" Foreground="#FFEBD2D2" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Background="{StaticResource HazardRedBrush}" BorderBrush="#FFFF4A52" BorderThickness="0,0,0,1" Padding="14,8"
+                        Visibility="{Binding FailedAlert, Converter={StaticResource NullToCollapsed}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource LinkButton}" Foreground="White" FontSize="15" Margin="8,0,0,0"
+                                VerticalAlignment="Center" Click="DismissAlert_Click" ToolTip="Dismiss: do not send it" />
+                        <Button DockPanel.Dock="Right" Content="RETRY" Style="{StaticResource ActionButton}" Background="White" Foreground="#FF7E0A10" BorderBrush="White"
+                                FontSize="14" Padding="14,5" VerticalAlignment="Center" Click="RetryAlert_Click" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding FailedAlert.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="15" Foreground="White" />
+                            <TextBlock Text="{Binding FailedAlert.Detail}" Style="{StaticResource Muted}" Foreground="#FFFFE0E0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Background="#FF2E2310" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,1" Padding="14,6"
+                        Visibility="{Binding GamelogWarning, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding GamelogWarning}" Style="{StaticResource Muted}" Foreground="{StaticResource AccentBrush}" />
+                </Border>
+
                 <!-- TACKLED -->
-                <StackPanel Grid.Row="0" Margin="14,16,14,0">
+                <StackPanel Margin="14,16,14,0">
                     <c:TackledBar IsActive="{Binding IsTackled}" />
                     <Grid Height="22" Margin="0,4,0,0">
                         <TextBlock Text="{Binding TackleText}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -71,6 +103,7 @@
                                 Visibility="{Binding IsTackled, Converter={StaticResource BoolToVis}}" ToolTip="Stop the blinking light. No message is sent." />
                     </Grid>
                 </StackPanel>
+                </StackPanel>
 
                 <!-- PANIC + switch -->
                 <Grid Grid.Row="1" Margin="14,4,14,4">
@@ -78,10 +111,53 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Viewbox Grid.Column="0" Stretch="Uniform" MaxWidth="330" MaxHeight="330" Margin="0,0,8,0">
-                        <c:PanicButton x:Name="Panic" IsArmed="{Binding IsRorqual}" Pressed="Panic_Pressed" Margin="6" />
+                        <c:PanicButton x:Name="Panic" IsArmed="{Binding IsRorqual}" State="{Binding PanicStatus.State}" Pressed="Panic_Pressed" Margin="6" />
                     </Viewbox>
-                    <c:JetSwitch Grid.Column="1" VerticalAlignment="Center" Position="{Binding Switch}" />
+                    <c:JetSwitch x:Name="Switch" Grid.Column="1" VerticalAlignment="Center" Position="{Binding Switch}" />
+
+                    <!-- PANIC send state: sending / sent at hh:mm:ss / not sent, click to retry -->
+                    <Button Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" MaxWidth="330" Margin="0,4,0,0" Click="PanicStatus_Click"
+                            Visibility="{Binding PanicStatus.Text, Converter={StaticResource NullToCollapsed}}"
+                            IsHitTestVisible="{Binding PanicStatus.IsFailed}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="B" CornerRadius="3" BorderThickness="1" BorderBrush="{StaticResource AccentBrush}" Background="#33F0A020" Padding="14,5">
+                                    <StackPanel>
+                                        <TextBlock x:Name="T" Text="{Binding PanicStatus.Text}" HorizontalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="15"
+                                                   Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="{Binding PanicStatus.Reason}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="11" Foreground="#FFFFE0E0"
+                                                   Visibility="{Binding PanicStatus.Reason, Converter={StaticResource NullToCollapsed}}" />
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding PanicStatus.IsSending}" Value="True">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard x:Name="Pulse">
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.45"
+                                                                     AutoReverse="True" RepeatBehavior="Forever" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <StopStoryboard BeginStoryboardName="Pulse" />
+                                        </DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding PanicStatus.IsFailed}" Value="True">
+                                        <Setter TargetName="B" Property="Background" Value="#FFB3121A" />
+                                        <Setter TargetName="B" Property="BorderBrush" Value="#FFFF4A52" />
+                                        <Setter TargetName="T" Property="Foreground" Value="White" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                    </DataTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </Grid>
 
                 <!-- I'M OK -->
@@ -97,9 +173,33 @@
                                         <GradientStop Color="#FF135230" Offset="1" />
                                     </LinearGradientBrush>
                                 </Border.Background>
-                                <TextBlock Text="I'M OK" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="18" Foreground="#FFE9FFF1" />
+                                <TextBlock x:Name="T" Text="{Binding ImOkStatus.ButtonText}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontFamily="{StaticResource DisplayFont}" FontSize="18" Foreground="#FFE9FFF1" TextTrimming="CharacterEllipsis" />
                             </Border>
                             <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding ImOkStatus.IsSending}" Value="True">
+                                    <Setter TargetName="T" Property="FontSize" Value="15" />
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard x:Name="Pulse">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.45"
+                                                                 AutoReverse="True" RepeatBehavior="Forever" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <StopStoryboard BeginStoryboardName="Pulse" />
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ImOkStatus.State}" Value="Sent">
+                                    <Setter TargetName="T" Property="FontSize" Value="15" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ImOkStatus.IsFailed}" Value="True">
+                                    <Setter TargetName="T" Property="FontSize" Value="15" />
+                                    <Setter TargetName="B" Property="Background" Value="#FFB3121A" />
+                                    <Setter TargetName="B" Property="BorderBrush" Value="#FFFF4A52" />
+                                    <Setter Property="ToolTip" Value="{Binding ImOkStatus.Reason}" />
+                                </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="B" Property="BorderBrush" Value="#FF7CF0A8" />
                                 </Trigger>

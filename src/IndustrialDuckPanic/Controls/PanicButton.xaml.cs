@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using IndustrialDuckPanic.ViewModels;
 
 namespace IndustrialDuckPanic.Controls;
 
@@ -21,6 +22,19 @@ public partial class PanicButton : UserControl
     {
         get => (bool)GetValue(IsArmedProperty);
         set => SetValue(IsArmedProperty, value);
+    }
+
+    public static readonly DependencyProperty StateProperty = DependencyProperty.Register(
+        nameof(State), typeof(SendState), typeof(PanicButton), new PropertyMetadata(SendState.Idle, (d, e) => ((PanicButton)d).ApplyState((SendState)e.OldValue)));
+
+    /// <summary>
+    /// Send state of the PANIC message. The radar sweep plays only once Discord confirmed it; while sending the
+    /// ring pulses amber, and it blinks red when the message did not go through.
+    /// </summary>
+    public SendState State
+    {
+        get => (SendState)GetValue(StateProperty);
+        set => SetValue(StateProperty, value);
     }
 
     public event EventHandler? Pressed;
@@ -117,10 +131,48 @@ public partial class PanicButton : UserControl
 
     private void Dome_Click(object sender, RoutedEventArgs e)
     {
-        if (!_open || !IsArmed) return;
-        PlaySweep();
+        if (!_open || !IsArmed || State == SendState.Sending) return;
         Pressed?.Invoke(this, EventArgs.Empty);
         RestartCloseTimer(TimeSpan.FromSeconds(3));
+    }
+
+    private static readonly Color Amber = Color.FromRgb(0xF0, 0xA0, 0x20);
+    private static readonly Color Red = Color.FromRgb(0xFF, 0x2A, 0x33);
+
+    private void ApplyState(SendState previous)
+    {
+        StatusRing.BeginAnimation(OpacityProperty, null);
+        switch (State)
+        {
+            case SendState.Sending:
+                SetRingColor(Amber);
+                StatusRing.BeginAnimation(OpacityProperty, new DoubleAnimation(0.15, 1, TimeSpan.FromSeconds(0.45))
+                {
+                    AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase(),
+                });
+                break;
+            case SendState.Failed:
+                SetRingColor(Red);
+                var blink = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+                blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.15, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.5))));
+                blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.15, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.8))));
+                StatusRing.BeginAnimation(OpacityProperty, blink);
+                break;
+            case SendState.Sent:
+                StatusRing.Opacity = 0;
+                if (previous == SendState.Sending) PlaySweep(); // only once Discord confirmed it
+                break;
+            default:
+                StatusRing.Opacity = 0;
+                break;
+        }
+    }
+
+    private void SetRingColor(Color color)
+    {
+        StatusRing.Stroke = new SolidColorBrush(color);
+        StatusGlow.Color = color;
     }
 
     /// <summary>Fast radar beam: five quick turns, then fades out.</summary>
